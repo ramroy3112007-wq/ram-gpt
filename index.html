@@ -1,0 +1,1097 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RAM GPT (Public)</title>
+  <style>
+    :root {
+      --bg: #080b13;
+      --panel: #101725;
+      --panel2: #151f30;
+      --line: #263449;
+      --text: #edf3ff;
+      --muted: #91a0b7;
+      --accent: #7c5cff;
+      --cyan: #28d7e5;
+      --green: #31d69a;
+      --red: #ff637d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(ellipse at 20% 0%, #172347 0, transparent 42%), var(--bg);
+      color: var(--text);
+      font: 15px/1.5 system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      min-height: 100vh;
+    }
+    .app {
+      max-width: 1000px;
+      margin: auto;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 0 14px;
+    }
+    header {
+      height: 68px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid #263449;
+      position: sticky;
+      top: 0;
+      background: #080b13ef;
+      backdrop-filter: blur(16px);
+      z-index: 4;
+      gap: 10px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      font-weight: 800;
+      font-size: 20px;
+    }
+    .logo {
+      width: 38px;
+      height: 38px;
+      border-radius: 13px;
+      background: linear-gradient(135deg, var(--accent), var(--cyan));
+      display: grid;
+      place-items: center;
+      color: white;
+      font-weight: 900;
+    }
+    .gradient {
+      background: linear-gradient(90deg, #9b87ff, #40dce8);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .health {
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      white-space: nowrap;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #77849a;
+    }
+    .dot.ok { background: var(--green); }
+    .dot.bad { background: var(--red); }
+    main {
+      flex: 1;
+      padding: 28px 0 190px;
+    }
+    .welcome {
+      text-align: center;
+      padding: 8vh 10px 30px;
+    }
+    .welcome h1 {
+      font-size: clamp(30px, 6vw, 50px);
+      margin: 0 0 8px;
+    }
+    .welcome p {
+      color: var(--muted);
+      margin: 0;
+    }
+    .messages {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+    .msg {
+      display: flex;
+      gap: 12px;
+      max-width: 100%;
+      align-items: flex-start;
+    }
+    .avatar {
+      flex: 0 0 34px;
+      height: 34px;
+      border-radius: 12px;
+      background: #1d2940;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      color: #b6a9ff;
+    }
+    .msg.user .avatar {
+      background: #173b47;
+      color: #67e5ee;
+    }
+    .bubble {
+      min-width: 0;
+      max-width: calc(100% - 46px);
+      padding: 13px 15px;
+      border: 1px solid var(--line);
+      border-radius: 5px 16px 16px 16px;
+      background: #101725e8;
+      overflow-wrap: anywhere;
+    }
+    .msg.user .bubble {
+      background: #17263a;
+      border-color: #2d4662;
+    }
+    .content p { margin: 0 0 10px; }
+    .content p:last-child { margin-bottom: 0; }
+    .content pre {
+      position: relative;
+      margin: 12px 0;
+      padding: 44px 14px 14px;
+      background: #070b12;
+      border: 1px solid #29364a;
+      border-radius: 12px;
+      overflow: auto;
+      white-space: pre;
+      max-width: 100%;
+    }
+    .content code {
+      font-family: ui-monospace, Consolas, monospace;
+      font-size: 13px;
+    }
+    .content :not(pre) > code {
+      background: #263149;
+      padding: 2px 5px;
+      border-radius: 5px;
+    }
+    .code-head {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 34px;
+      padding: 0 9px 0 13px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #111a29;
+      border-bottom: 1px solid #29364a;
+      color: #9aaac2;
+      font-size: 11px;
+    }
+    .copy-btn {
+      border: 1px solid #34445d;
+      background: #1a2740;
+      color: #dce7fa;
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .copy-btn.done {
+      color: #72efbd;
+      border-color: #287a60;
+    }
+    .tick-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 8px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(49, 214, 154, 0.14);
+      border: 1px solid rgba(49, 214, 154, 0.45);
+      color: #6df2be;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .media-card {
+      margin-top: 12px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 10px;
+      background: #0b111c;
+    }
+    .media-card img,
+    .media-card video {
+      display: block;
+      max-width: 100%;
+      max-height: 520px;
+      border-radius: 9px;
+      background: #05080f;
+    }
+    .download {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+      background: linear-gradient(100deg, #6955ec, #287fba);
+      color: white;
+      padding: 9px 14px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-top: 10px;
+    }
+    .error { color: #ff9aaa; }
+    .composer-wrap {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      padding: 14px max(14px, calc((100vw - 972px) / 2)) calc(14px + env(safe-area-inset-bottom));
+      background: linear-gradient(180deg, transparent, #080b13 22%);
+      z-index: 5;
+    }
+    .composer {
+      border: 1px solid #34445e;
+      background: #111a29;
+      border-radius: 18px;
+      padding: 10px;
+      box-shadow: 0 15px 50px #0008;
+    }
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+    .tool {
+      border: 1px solid #30415b;
+      background: #17243a;
+      color: #c6d5ed;
+      border-radius: 9px;
+      padding: 7px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .tool.active {
+      border-color: #8772ff;
+      color: #c4b8ff;
+      background: #29254b;
+    }
+    .tool.stop {
+      background: #482536;
+      color: #ffc0ce;
+    }
+    .input-row {
+      display: flex;
+      gap: 9px;
+      align-items: flex-end;
+    }
+    .input-row textarea {
+      flex: 1;
+      resize: none;
+      min-height: 48px;
+      max-height: 150px;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      color: var(--text);
+      font: 15px/1.45 system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      padding: 11px 8px;
+    }
+    .send {
+      width: 46px;
+      height: 46px;
+      border: 0;
+      border-radius: 13px;
+      background: linear-gradient(135deg, #7a61ff, #26bcd2);
+      color: white;
+      font-size: 20px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .send:disabled { opacity: 0.5; cursor: not-allowed; }
+    .small-status {
+      font-size: 11px;
+      color: var(--muted);
+      padding: 6px 4px 0;
+      min-height: 22px;
+    }
+    .small-status.ok { color: #6df2be; }
+    .small-status.error { color: #ff9aaa; }
+    .attachment {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      color: #9edfe4;
+      font-size: 12px;
+      padding: 8px 6px;
+      background: #0b111c;
+      border: 1px solid #29384f;
+      border-radius: 12px;
+      margin-bottom: 8px;
+    }
+    .attachment.show { display: flex; }
+    .attachment img {
+      width: 56px;
+      height: 56px;
+      object-fit: cover;
+      border-radius: 9px;
+      border: 1px solid #34445d;
+    }
+    .attachment-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+    .green-tick {
+      color: #31d69a;
+      font-weight: 700;
+    }
+    .attachment button {
+      margin-left: auto;
+      background: #482536;
+      border: 0;
+      color: #ffb7c7;
+      border-radius: 7px;
+      padding: 6px 10px;
+      cursor: pointer;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <div class="logo">R</div>
+        <span class="gradient">RAM GPT</span>
+      </div>
+      <div class="health">
+        <span id="healthDot" class="dot"></span>
+        <span id="healthText">Public Open</span>
+      </div>
+    </header>
+
+    <main>
+      <section id="welcome" class="welcome">
+        <h1>Welcome to <span class="gradient">RAM GPT</span></h1>
+        <p>Chat, code, photo edit/background/name change aur voice-enabled video generation — sab ek jagah.</p>
+      </section>
+      <div id="messages" class="messages"></div>
+    </main>
+
+    <div class="composer-wrap">
+      <div class="composer">
+        <div id="attachment" class="attachment">
+          <img id="previewImage" alt="Selected preview" />
+          <div class="attachment-meta">
+            <span id="attachmentName"></span>
+            <span class="green-tick">✓ Photo added</span>
+          </div>
+          <button id="removeAttachment" type="button">Remove</button>
+        </div>
+
+        <div class="toolbar">
+          <button class="tool active" type="button" data-mode="chat">✦ Chat</button>
+          <button class="tool" type="button" data-mode="image">▧ Edit / Create Image</button>
+          <button class="tool" type="button" data-mode="video">▶ Photo / Prompt Video</button>
+          <button id="attachBtn" class="tool" type="button">＋ Add Image</button>
+          <button id="stopBtn" class="tool stop hidden" type="button">Stop</button>
+          <input id="imageInput" type="file" accept="image/jpeg,image/png,image/webp" hidden />
+        </div>
+
+        <div class="input-row">
+          <textarea id="prompt" rows="1" placeholder="Kuch bhi likhein ya photo ke saath edit/background/name/video prompt dein..."></textarea>
+          <button id="sendBtn" class="send" type="button" title="Send">➤</button>
+        </div>
+
+        <div id="status" class="small-status">Public Ready</div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  const $ = s => document.querySelector(s);
+
+  const messagesEl = $("#messages");
+  const promptEl = $("#prompt");
+  const statusEl = $("#status");
+
+  let mode = "chat";
+  let history = [];
+  let selectedImage = null;
+  let selectedImageUrl = "";
+  let busy = false;
+  let aborter = null;
+
+  function setStatus(text, kind = "") {
+    statusEl.textContent = text;
+    statusEl.className = "small-status " + kind;
+  }
+
+  function escapeHTML(s) {
+    return String(s).replace(/[&<>"']/g, c => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    }[c]));
+  }
+
+  function renderMarkdown(text) {
+    let safe = escapeHTML(String(text || ""));
+    safe = safe.replace(
+      /```([a-zA-Z0-9_-]*)\n?([\s\S]*?)```/g,
+      (_, lang, code) => `
+      <pre>
+        <div class="code-head">
+          <span>${escapeHTML(lang || "Code")}</span>
+          <button class="copy-btn" type="button">Copy</button>
+        </div>
+        <code>${code}</code>
+      </pre>`
+    );
+    safe = safe.replace(/`([^`\n]+)`/g, "<code>$1</code>");
+    safe = safe.replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>");
+    return safe
+      .split(/\n{2,}/)
+      .map(p => `<p>${p.replace(/\n/g, "<br>")}</p>`)
+      .join("");
+  }
+
+  function addMessage(role, html, raw = "") {
+    $("#welcome")?.classList.add("hidden");
+    const row = document.createElement("article");
+    row.className = "msg " + role;
+    row.innerHTML = `
+      <div class="avatar">${role === "user" ? "Y" : "R"}</div>
+      <div class="bubble"><div class="content">${html}</div></div>
+    `;
+    messagesEl.appendChild(row);
+    row.dataset.raw = raw;
+    window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+    return row.querySelector(".content");
+  }
+
+  async function readErrorMessage(response, fallback) {
+    const raw = await response.text().catch(() => "");
+    if (!raw) return fallback;
+    try {
+      const parsed = JSON.parse(raw);
+      return parsed.error || parsed.message || fallback;
+    } catch {
+      return raw.slice(0, 220) || fallback;
+    }
+  }
+
+  messagesEl.addEventListener("click", async e => {
+    const btn = e.target.closest(".copy-btn");
+    if (!btn) return;
+    const pre = btn.closest("pre");
+    const code = pre?.querySelector("code")?.innerText;
+    if (!code) return;
+    try {
+      await navigator.clipboard.writeText(code);
+      btn.textContent = "Copied ✓";
+      btn.classList.add("done");
+      setTimeout(() => {
+        btn.textContent = "Copy";
+        btn.classList.remove("done");
+      }, 1800);
+    } catch {
+      btn.textContent = "Copy failed";
+    }
+  });
+
+  function setBusy(v) {
+    busy = v;
+    $("#sendBtn").disabled = v;
+    $("#stopBtn")?.classList.toggle("hidden", !v);
+  }
+
+  function clearAttachment() {
+    if (selectedImageUrl) {
+      URL.revokeObjectURL(selectedImageUrl);
+    }
+    selectedImage = null;
+    selectedImageUrl = "";
+    $("#imageInput").value = "";
+    $("#attachment")?.classList.remove("show");
+    $("#previewImage")?.removeAttribute("src");
+    $("#attachmentName").textContent = "";
+  }
+
+  function extractLabelText(prompt) {
+    const raw = String(prompt || "").trim();
+    if (!raw) return "RAM GPT";
+    const afterColon = raw.split(":").pop().trim();
+    const nameMatch = afterColon.match(/(?:naam|name)\s*(?:likh\s*do|banao|kar\s*do|change\s*karke|badal\s*kar)?\s*[:-]?\s*([A-Za-z0-9_ ]{1,32})$/i);
+    if (nameMatch && nameMatch[1]) {
+      return nameMatch[1].trim();
+    }
+    const cleaned = afterColon
+      .replace(/\b(is\s*photo\s*ka|photo\s*ka|image\s*ka|background\s*remove|remove\s*background|bg\s*remove|new\s*background|naya\s*background|gaming\s*background|background\s*laga\s*do|laga\s*do|naam\s*change\s*kar\s*do|change\s*kar\s*do|badal\s*kar|likh\s*do|banao|kar\s*do|edit|text|poster|banner|photo|video|voice|sound)\b/gi, " ")
+      .replace(/\s{2,}/g, " ")
+      .trim();
+    return cleaned || "RAM GPT";
+  }
+
+  function detectStyleTheme(prompt) {
+    const p = String(prompt || "").toLowerCase();
+    if (/gaming|pubg|bgmi|free\s*fire|neon|cyber|esports/i.test(p)) return "gaming";
+    if (/remove\s*bg|background\s*remove|remove\s*background|transparent|cutout/i.test(p)) return "cutout";
+    if (/sunset|golden|warm|fire/i.test(p)) return "sunset";
+    return "pro";
+  }
+
+  function shouldRenderImageOutput(prompt, hasImage, currentMode) {
+    if (currentMode === "image") return true;
+    if (hasImage && /(naam|name|likh|banao|change|badal|edit|text|poster|banner|photo|background|bg|gaming|remove)/i.test(String(prompt || ""))) {
+      return true;
+    }
+    return false;
+  }
+
+  function shouldRenderVideoOutput(prompt, currentMode) {
+    if (currentMode === "video") return true;
+    if (/\b(video|reel|shorts|animate|animation|motion)\b/i.test(String(prompt || ""))) {
+      return true;
+    }
+    return false;
+  }
+
+  function drawStyledFrame(ctx, w, h, prompt, sourceImg) {
+    const theme = detectStyleTheme(prompt);
+    const label = extractLabelText(prompt);
+
+    if (theme === "gaming") {
+      const g = ctx.createLinearGradient(0, 0, w, h);
+      g.addColorStop(0, "#090416");
+      g.addColorStop(0.5, "#1b0b38");
+      g.addColorStop(1, "#041b29");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.strokeStyle = "#28d7e5";
+      ctx.lineWidth = Math.max(4, Math.round(Math.min(w, h) * 0.012));
+      ctx.strokeRect(20, 20, w - 40, h - 40);
+
+      ctx.strokeStyle = "#9b87ff";
+      ctx.lineWidth = 2;
+      ctx.strokeRect(32, 32, w - 64, h - 64);
+    } else if (theme === "sunset") {
+      const g = ctx.createLinearGradient(0, 0, w, h);
+      g.addColorStop(0, "#3b1235");
+      g.addColorStop(0.5, "#9c2d41");
+      g.addColorStop(1, "#f29f38");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+    } else if (theme === "cutout") {
+      const tile = 24;
+      for (let y = 0; y < h; y += tile) {
+        for (let x = 0; x < w; x += tile) {
+          ctx.fillStyle = ((x / tile + y / tile) % 2 === 0) ? "#1a2234" : "#25314a";
+          ctx.fillRect(x, y, tile, tile);
+        }
+      }
+    } else {
+      const g = ctx.createLinearGradient(0, 0, w, h);
+      g.addColorStop(0, "#0f172a");
+      g.addColorStop(0.55, "#1e293b");
+      g.addColorStop(1, "#0b1324");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    if (sourceImg) {
+      const padX = Math.round(w * 0.06);
+      const padTop = Math.round(h * 0.05);
+      const availW = w - padX * 2;
+      const availH = h * 0.78;
+      const scale = Math.min(availW / sourceImg.naturalWidth, availH / sourceImg.naturalHeight);
+      const drawW = Math.round(sourceImg.naturalWidth * scale);
+      const drawH = Math.round(sourceImg.naturalHeight * scale);
+      const dx = Math.round((w - drawW) / 2);
+      const dy = Math.round(padTop + (availH - drawH) / 2);
+
+      ctx.save();
+      ctx.shadowColor = theme === "gaming" ? "rgba(40, 215, 229, 0.55)" : "rgba(0, 0, 0, 0.55)";
+      ctx.shadowBlur = 24;
+      ctx.drawImage(sourceImg, dx, dy, drawW, drawH);
+      ctx.restore();
+    }
+
+    const barH = Math.max(74, Math.round(h * 0.14));
+    const yPos = h - barH;
+    ctx.fillStyle = "rgba(8, 11, 19, 0.9)";
+    ctx.fillRect(0, yPos, w, barH);
+
+    ctx.fillStyle = theme === "gaming" ? "#28d7e5" : "#9b87ff";
+    ctx.fillRect(0, yPos, w, 3);
+
+    const fontSize = Math.max(26, Math.round(barH * 0.45));
+    ctx.font = `900 ${fontSize}px system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "#ffffff";
+    ctx.fillText(label, w / 2, yPos + barH * 0.44);
+
+    const subSize = Math.max(13, Math.round(barH * 0.18));
+    ctx.font = `700 ${subSize}px system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif`;
+    ctx.fillStyle = "#91a0b7";
+    ctx.fillText("RAM GPT • PRO EDIT", w / 2, yPos + barH * 0.78);
+  }
+
+  function loadImageElement(srcUrl) {
+    return new Promise((resolve, reject) => {
+      if (!srcUrl) return resolve(null);
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error("Image load failed"));
+      img.src = srcUrl;
+    });
+  }
+
+  async function editOrCreateImageOnCanvas(prompt, sourceImgUrl) {
+    const sourceImg = await loadImageElement(sourceImgUrl);
+    const canvas = document.createElement("canvas");
+    canvas.width = sourceImg ? (sourceImg.naturalWidth || 800) : 800;
+    canvas.height = sourceImg ? (sourceImg.naturalHeight || 800) : 800;
+    const ctx = canvas.getContext("2d");
+    drawStyledFrame(ctx, canvas.width, canvas.height, prompt, sourceImg);
+    return canvas.toDataURL("image/png");
+  }
+
+  function playVoiceAndSound(text) {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) {
+        const audioCtx = new AudioCtx();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(523.25, audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(783.99, audioCtx.currentTime + 0.25);
+        gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.45);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.45);
+      }
+    } catch (_) {}
+
+    try {
+      if ("speechSynthesis" in window && text) {
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.rate = 1.0;
+        utter.pitch = 1.0;
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.speak(utter);
+      }
+    } catch (_) {}
+  }
+
+  async function createVideoWithSound(prompt, sourceImgUrl) {
+    const sourceImg = await loadImageElement(sourceImgUrl);
+    const canvas = document.createElement("canvas");
+    canvas.width = 640;
+    canvas.height = 640;
+    const ctx = canvas.getContext("2d");
+
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    let audioCtx = null;
+    let dest = null;
+    let osc = null;
+
+    const stream = canvas.captureStream(25);
+    if (AudioCtx) {
+      try {
+        audioCtx = new AudioCtx();
+        dest = audioCtx.createMediaStreamDestination();
+        osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "triangle";
+        osc.frequency.value = 330;
+        gain.gain.value = 0.06;
+        osc.connect(gain);
+        gain.connect(dest);
+        osc.start();
+        dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
+      } catch (_) {}
+    }
+
+    const mimeCandidates = [
+      "video/webm;codecs=vp9,opus",
+      "video/webm;codecs=vp8,opus",
+      "video/webm",
+      "video/mp4"
+    ];
+    const mimeType = (typeof MediaRecorder !== "undefined")
+      ? (mimeCandidates.find(m => MediaRecorder.isTypeSupported(m)) || "")
+      : "";
+
+    if (!mimeType) {
+      if (osc) { try { osc.stop(); } catch (_) {} }
+      if (audioCtx) { try { audioCtx.close(); } catch (_) {} }
+      const fallbackImg = await editOrCreateImageOnCanvas(prompt, sourceImgUrl);
+      playVoiceAndSound(extractLabelText(prompt));
+      return { url: fallbackImg, isVideo: false, ext: "png" };
+    }
+
+    const recorder = new MediaRecorder(stream, { mimeType });
+    const chunks = [];
+    recorder.ondataavailable = e => {
+      if (e.data && e.data.size > 0) chunks.push(e.data);
+    };
+
+    const donePromise = new Promise((resolve, reject) => {
+      recorder.onstop = () => {
+        if (osc) { try { osc.stop(); } catch (_) {} }
+        if (audioCtx) { try { audioCtx.close(); } catch (_) {} }
+        const blob = new Blob(chunks, { type: mimeType });
+        resolve(URL.createObjectURL(blob));
+      };
+      recorder.onerror = err => reject(err || new Error("Video recording failed"));
+    });
+
+    recorder.start();
+    const startTime = performance.now();
+    const durationMs = 2500;
+    const label = extractLabelText(prompt);
+
+    await new Promise(resolve => {
+      function tick(now) {
+        const elapsed = now - startTime;
+        const progress = Math.min(1, elapsed / durationMs);
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        drawStyledFrame(ctx, canvas.width, canvas.height, prompt, sourceImg);
+
+        const pulseX = 80 + progress * (canvas.width - 160);
+        ctx.fillStyle = "#28d7e5";
+        ctx.beginPath();
+        ctx.arc(pulseX, 76, 8, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (osc && audioCtx) {
+          osc.frequency.setValueAtTime(300 + progress * 240, audioCtx.currentTime);
+        }
+
+        if (progress < 1) {
+          requestAnimationFrame(tick);
+        } else {
+          resolve();
+        }
+      }
+      requestAnimationFrame(tick);
+    });
+
+    recorder.stop();
+    const videoUrl = await donePromise;
+    playVoiceAndSound(label);
+    return { url: videoUrl, isVideo: true, ext: mimeType.includes("mp4") ? "mp4" : "webm" };
+  }
+
+  async function chat(prompt) {
+    const assistantContent = addMessage("assistant", "<p>RAM GPT is thinking...</p>");
+    aborter = new AbortController();
+    const timer = setTimeout(() => aborter?.abort("TIMEOUT"), 15000);
+    let fullText = "";
+
+    try {
+      let response;
+      if (selectedImage) {
+        const fd = new FormData();
+        fd.append("prompt", prompt);
+        fd.append("image", selectedImage);
+        fd.append("history", JSON.stringify(history));
+        response = await fetch("/api/chat", {
+          method: "POST",
+          body: fd,
+          signal: aborter.signal
+        });
+      } else {
+        response = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ prompt, history }),
+          signal: aborter.signal
+        });
+      }
+
+      if (!response.ok) {
+        const errMsg = await readErrorMessage(response, "HTTP " + response.status);
+        throw new Error(errMsg);
+      }
+
+      const contentType = (response.headers.get("content-type") || "").toLowerCase();
+
+      if (!response.body || contentType.includes("application/json")) {
+        const rawText = await response.text();
+        let replyText = rawText;
+        try {
+          const parsed = JSON.parse(rawText);
+          if (parsed.error) throw new Error(parsed.error);
+          replyText = parsed.reply || parsed.text || parsed.content || parsed.message || rawText;
+        } catch (e) {
+          if (e && e.message && rawText.includes('"error"')) throw e;
+        }
+        fullText = String(replyText || "").trim() || "Empty response from server.";
+        assistantContent.innerHTML = renderMarkdown(fullText);
+      } else {
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = "";
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split(/\r?\n/);
+          buffer = lines.pop() || "";
+
+          for (const rawLine of lines) {
+            const line = rawLine.trim();
+            if (!line || line.startsWith(":")) continue;
+
+            if (line.startsWith("data:")) {
+              const payload = line.slice(5).trim();
+              if (!payload || payload === "[DONE]") continue;
+              try {
+                const data = JSON.parse(payload);
+                if (data.error) throw new Error(data.error);
+                const chunk =
+                  data.token ??
+                  data.delta ??
+                  data.text ??
+                  data.content ??
+                  data.choices?.[0]?.delta?.content ??
+                  "";
+                if (chunk) {
+                  fullText += String(chunk);
+                  assistantContent.innerHTML = renderMarkdown(fullText);
+                }
+              } catch (err) {
+                if (err && err.message && err.message.toLowerCase().includes("api")) {
+                  throw err;
+                }
+                fullText += payload;
+                assistantContent.innerHTML = renderMarkdown(fullText);
+              }
+            } else {
+              fullText += line + "\n";
+              assistantContent.innerHTML = renderMarkdown(fullText);
+            }
+          }
+        }
+
+        if (buffer.trim()) {
+          const tail = buffer.trim();
+          if (tail.startsWith("data:")) {
+            const p = tail.slice(5).trim();
+            if (p && p !== "[DONE]") {
+              try {
+                const d = JSON.parse(p);
+                if (d.error) throw new Error(d.error);
+                const c = d.token ?? d.delta ?? d.text ?? d.content ?? "";
+                if (c) fullText += String(c);
+              } catch {
+                fullText += p;
+              }
+            }
+          } else {
+            fullText += tail;
+          }
+        }
+
+        if (!fullText.trim()) {
+          fullText = "Server connected hai lekin stream se koi text nahi aaya.";
+        }
+        assistantContent.innerHTML = renderMarkdown(fullText);
+      }
+
+      history.push(
+        { role: "user", content: prompt },
+        { role: "assistant", content: fullText }
+      );
+      history = history.slice(-20);
+      clearAttachment();
+    } catch (err) {
+      if (err === "TIMEOUT" || aborter?.signal?.reason === "TIMEOUT") {
+        throw new Error("Server se 15 second mein reply nahi aaya (API/network hang ya key issue).");
+      }
+      throw err;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  async function callBackendImageApi(prompt, sourceImgUrl) {
+  const fd = new FormData();
+  fd.append("prompt", prompt);
+  if (sourceImgUrl) {
+    const imgRes = await fetch(sourceImgUrl);
+    const blob = await imgRes.blob();
+    fd.append("image", blob, "input.png");
+  }
+  const resp = await fetch("/api/image", {
+    method: "POST",
+    body: fd
+  });
+  const data = await resp.json().catch(() => ({}));
+  if (!resp.ok || !data.success) {
+    throw new Error(data.error || "Image request failed");
+  }
+  return data.image || data.url;
+}
+
+async function generateMedia(type, prompt, sourceImgUrl = "") {
+  const label = extractLabelText(prompt);
+  if (type === "image") {
+    const content = addMessage("assistant", "<p>AI se image edit/generate ho rahi hai...</p>");
+    try {
+      const outUrl = await callBackendImageApi(prompt, sourceImgUrl);
+      if (!outUrl) throw new Error("No image returned");
+      content.innerHTML =
+        "<p>&#10003; Ready — <strong>" + escapeHTML(label) + "</strong> ke saath edited photo:</p>" +
+        '<div class="media-card">' +
+          '<img src="' + escapeHTML(outUrl) + '" alt="Edited image" />' +
+          '<a class="download" href="' + escapeHTML(outUrl) + '" download="ram-gpt-edit.png">Download Image</a>' +
+        "</div>";
+      clearAttachment();
+    } catch (err) {
+      content.innerHTML = "<p>&#9888; Image edit error: " + escapeHTML(err.message || "Failed") + "</p>";
+    }
+    return;
+  }
+  const content = addMessage("assistant", "<p>Voice + animation ke saath video generate ho raha hai...</p>");
+  const result = await createVideoWithSound(prompt, sourceImgUrl);
+  if (result.isVideo) {
+      content.innerHTML = `
+        <p>✓ Video with sound ready — <strong>${escapeHTML(label)}</strong>:</p>
+        <div class="media-card">
+          <video controls autoplay loop src="${escapeHTML(result.url)}"></video>
+          <a class="download" href="${escapeHTML(result.url)}" download="ram-gpt-video.${result.ext}">Download Video ↓</a>
+        </div>
+      `;
+    } else {
+      content.innerHTML = `
+        <p>✓ Media ready with voice — <strong>${escapeHTML(label)}</strong>:</p>
+        <div class="media-card">
+          <img src="${escapeHTML(result.url)}" alt="Generated media" />
+          <a class="download" href="${escapeHTML(result.url)}" download="ram-gpt-media.png">Download ↓</a>
+        </div>
+      `;
+    }
+    clearAttachment();
+  }
+
+  async function send() {
+    const prompt = promptEl.value.trim();
+    if (busy || (!prompt && !selectedImage)) return;
+
+    const imgSrc = selectedImageUrl || "";
+    const fileName = selectedImage?.name || "image.png";
+
+    promptEl.value = "";
+    promptEl.style.height = "auto";
+
+    if (imgSrc) {
+      addMessage(
+        "user",
+        `${prompt ? escapeHTML(prompt).replace(/\n/g, "<br>") + "<br>" : ""}
+        <div class="media-card">
+          <img src="${escapeHTML(imgSrc)}" alt="Uploaded image" />
+          <div class="tick-badge">✓ ${escapeHTML(fileName)} added</div>
+        </div>`,
+        prompt
+      );
+    } else {
+      addMessage("user", escapeHTML(prompt).replace(/\n/g, "<br>"), prompt);
+    }
+
+    setBusy(true);
+    try {
+      if (shouldRenderVideoOutput(prompt, mode)) {
+        await generateMedia("video", prompt, imgSrc);
+      } else if (shouldRenderImageOutput(prompt, Boolean(imgSrc), mode)) {
+        await generateMedia("image", prompt, imgSrc);
+      } else {
+        await chat(prompt);
+      }
+      setStatus("✓ Done", "ok");
+    } catch (error) {
+      if (error.name === "AbortError") {
+        setStatus("Stopped");
+      } else {
+        addMessage("assistant", `<p class="error">✕ ${escapeHTML(error.message)}</p>`);
+        setStatus("✕ " + error.message, "error");
+      }
+    } finally {
+      setBusy(false);
+      aborter = null;
+    }
+  }
+
+  $("#sendBtn").addEventListener("click", send);
+  promptEl.addEventListener("keydown", e => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      send();
+    }
+  });
+  promptEl.addEventListener("input", () => {
+    promptEl.style.height = "auto";
+    promptEl.style.height = Math.min(promptEl.scrollHeight, 150) + "px";
+  });
+
+  document.querySelectorAll("[data-mode]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      if (busy) return;
+      mode = btn.dataset.mode;
+      document.querySelectorAll("[data-mode]").forEach(b => b.classList.toggle("active", b === btn));
+      setStatus(mode + " mode selected");
+    });
+  });
+
+  $("#attachBtn").addEventListener("click", () => $("#imageInput").click());
+  $("#imageInput").addEventListener("change", e => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setStatus("✕ Please select a valid image file", "error");
+      return;
+    }
+    if (file.size > 20 * 1024 * 1024) {
+      setStatus("✕ Maximum size 20 MB allowed", "error");
+      return;
+    }
+    if (selectedImageUrl) {
+      URL.revokeObjectURL(selectedImageUrl);
+    }
+    selectedImage = file;
+    selectedImageUrl = URL.createObjectURL(file);
+    $("#attachment").classList.add("show");
+    $("#attachmentName").textContent = file.name;
+    $("#previewImage").src = selectedImageUrl;
+    setStatus("✓ Image uploaded with green tick", "ok");
+  });
+
+  $("#removeAttachment").addEventListener("click", () => {
+    clearAttachment();
+    setStatus("Attachment removed");
+  });
+
+  $("#stopBtn").addEventListener("click", () => {
+    aborter?.abort();
+    setBusy(false);
+    setStatus("Stopped");
+  });
+
+  fetch("/api/health")
+    .then(r => r.json())
+    .then(d => {
+      $("#healthDot").classList.add(d.chatConfigured ? "ok" : "bad");
+      $("#healthText").textContent = d.chatConfigured ? "Public connected" : "API key missing";
+    })
+    .catch(() => {
+      $("#healthDot").classList.add("bad");
+      $("#healthText").textContent = "Server offline";
+    });
+  </script>
+</body>
+</html>
